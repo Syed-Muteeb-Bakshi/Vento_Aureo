@@ -1,0 +1,45 @@
+# ── Secrets & environment ──────────────────────────────────────────────────
+.env
+secrets.h
+
+# ── Database ────────────────────────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+
+# ── GCP / Cloud deploy (contains hardcoded DB password) ────────────────────
+backend/deploy.sh
+
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# ── Node / frontend dev server (no longer used) ────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ── OS ──────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Models directory (large files, referenced via MODEL_DIR in .env) ────────
+# Point MODEL_DIR in .env to the existing models/ folder outside the repo.
+# Do NOT copy model files into this repo.
