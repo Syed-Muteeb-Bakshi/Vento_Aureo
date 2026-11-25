@@ -20,7 +20,7 @@ import secrets
 from typing import Dict, Optional
 
 import aiosqlite
-from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 
 from local_backend.config import settings
 from local_backend.models.schemas import SensorReading
@@ -149,3 +149,37 @@ async def create_reading(
         "gas_index": gas_index,
         "trend_slope": trend_slope,
     }
+
+@router.get("/history")
+async def get_history(
+    limit: int = Query(100, ge=1, le=1000, description="Max rows to return"),
+    device_id: Optional[str] = Query(None, description="Only rows from this device"),
+):
+    """
+    Return the most recent readings, oldest first, so the chart can plot
+    them left-to-right without re-sorting. Seeds the chart on page load;
+    the WebSocket (Step 7) appends new points after that.
+    """
+    sql = """
+        SELECT id, device_id, device_type, city, timestamp,
+               temperature, humidity, pressure, pm25, pm10, co2, voc_ppm,
+               mq135_raw, ch2o_raw, latitude, longitude,
+               aqi, aqi_category, gas_index, trend_slope
+        FROM sensor_readings
+    """
+    params: list = []
+
+    if device_id is not None:
+        sql += " WHERE device_id = ?"
+        params.append(device_id)
+
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(limit)
+
+    async with aiosqlite.connect(settings.DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(sql, params)
+        rows = await cursor.fetchall()
+
+    return [dict(row) for row in reversed(rows)]
+    
