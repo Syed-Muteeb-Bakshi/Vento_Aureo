@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from local_backend.database import init_db
 from local_backend.config import settings
 from local_backend.routes.readings import router as readings_router
-
+from local_backend.routes.ws import router as ws_router
 
 # ---------------------------------------------------------------------------
 # Lifespan: startup + shutdown logic
@@ -67,7 +67,7 @@ async def health():
 
 # Sensor readings router
 app.include_router(readings_router)
-
+app.include_router(ws_router)
 
 # ---------------------------------------------------------------------------
 # Static file serving — MUST be mounted LAST.

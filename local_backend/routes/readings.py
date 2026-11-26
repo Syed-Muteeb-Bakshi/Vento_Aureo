@@ -24,6 +24,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 
 from local_backend.config import settings
 from local_backend.models.schemas import SensorReading
+from local_backend.services.ws_manager import manager
 from local_backend.services.aqi import (
     compute_aqi,
     compute_gas_index,
@@ -138,6 +139,19 @@ async def create_reading(
         )
         await db.commit()
         row_id = cursor.lastrowid
+
+        # Push the saved reading to every connected browser. Same shape as the
+    # rows from /api/history, so the frontend can treat both the same way.
+    message = reading.model_dump(mode="json")
+    message.update(
+        id=row_id,
+        timestamp=reading.timestamp.isoformat(),
+        aqi=aqi,
+        aqi_category=aqi_category,
+        gas_index=gas_index,
+        trend_slope=trend_slope,
+    )
+    await manager.broadcast(message)
 
     # 6. Response
     return {
