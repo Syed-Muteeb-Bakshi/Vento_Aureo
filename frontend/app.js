@@ -346,7 +346,9 @@ function setupEventListeners() {
     });
 
     // Quick AQI Prediction
-    document.getElementById('predict-current-device')?.addEventListener('click', predictCurrentDeviceAQI);
+    document.getElementById('predict-current-device')?.addEventListener('click', () => {
+        showToast('ML prediction coming soon — this feature is in development.', 'info');
+    });
 
     // Forecast + manual prediction controls
     document.getElementById('forecast-refresh')?.addEventListener('click', generateDeviceForecasts);
@@ -1099,48 +1101,7 @@ function collectManualPredictionPayload() {
 }
 
 async function predictFromManualInputs(type) {
-    const output = document.getElementById('manual-prediction-output');
-    const valueEl = document.getElementById('manual-prediction-aqi');
-    const categoryEl = document.getElementById('manual-prediction-category');
-    const modelEl = document.getElementById('manual-prediction-model');
-    const statusEl = document.getElementById('manual-prediction-status');
-    if (!output || !valueEl || !categoryEl || !modelEl || !statusEl) return;
-
-    const payload = collectManualPredictionPayload();
-    if (!Object.keys(payload).length) {
-        showToast('Provide at least one input value for prediction.', 'warning');
-        return;
-    }
-
-    output.classList.remove('hidden');
-    modelEl.textContent = 'Processing...';
-    statusEl.textContent = 'Sending payload to backend...';
-
-    try {
-        const endpoint = type === 'aqi' ? `${API_BASE}/api/predict_aqi` : `${API_BASE}/api/predict_category`;
-        const result = await postJSON(endpoint, payload, 10000);
-
-        if (type === 'aqi') {
-            const predicted = result.aqi_predicted ?? result.predicted_aqi ?? result.aqi ?? null;
-            valueEl.textContent = predicted != null ? Math.round(predicted) : '—';
-            categoryEl.textContent = result.aqi_category || getAQICategory(predicted);
-            updateAQIColor(valueEl, predicted);
-        } else {
-            valueEl.textContent = '—';
-            categoryEl.textContent = result.predicted_category || 'Unknown';
-        }
-
-        modelEl.textContent = result.model_used || 'ML Model';
-        statusEl.textContent = result.message || 'Prediction successful';
-        showToast('Prediction completed successfully.', 'success');
-    } catch (error) {
-        console.error('Manual prediction failed:', error);
-        statusEl.textContent = error.message;
-        modelEl.textContent = 'Error';
-        valueEl.textContent = '—';
-        categoryEl.textContent = '—';
-        showToast('Manual prediction failed. Please retry.', 'error');
-    }
+    showToast('ML prediction coming soon — this feature is in development.', 'info');
 }
 
 // ==========================
