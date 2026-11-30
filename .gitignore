@@ -43,3 +43,21 @@ desktop.ini
 # ── Models directory (large files, referenced via MODEL_DIR in .env) ────────
 # Point MODEL_DIR in .env to the existing models/ folder outside the repo.
 # Do NOT copy model files into this repo.
+
+# -- Legacy / untracked files (never stage) --
+backend/
+IoT_Codes/
+frontend/demo-server.js
+frontend/package.json
+frontend/package-lock.json
+frontend/run-node-server.bat
+frontend/start-server.bat
+frontend/scripts/
+frontend/payload_demo/
+frontend/public/
+frontend/API_NOTES.md
+frontend/INTEGRATION_COMPLETE.md
+frontend/INTEGRATION_STATUS.md
+frontend/README.md
+vercel.json
+README.md
