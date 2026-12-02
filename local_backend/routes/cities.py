@@ -6,6 +6,7 @@ use pandas (blocking work). FastAPI runs `def` routes in a worker thread, so
 they cannot stall the event loop that the WebSocket and POST routes share.
 """
 
+import math
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
@@ -25,7 +26,7 @@ def _series(city, column, start=None, end=None, limit=None) -> dict:
         raise HTTPException(status_code=404, detail=f"Unknown city: {city}")
     display, path = found
 
-    df = city_store.load_forecast(path).dropna(subset=[column])
+    df = city_store.load_forecast(path)
     if start:  # compare on 'YYYY-MM' so the whole end month is included
         df = df[df["date"].str[:7] >= start[:7]]
     if end:
@@ -33,15 +34,19 @@ def _series(city, column, start=None, end=None, limit=None) -> dict:
     if limit:
         df = df.head(limit)
 
-    points = [
-        {"date": date, "predicted_aqi": value, "yhat": value}
-        for date, value in zip(df["date"], df[column])
-    ]
+    points = []
+    for date, value in zip(df["date"], df[column]):
+        clean = None if math.isnan(value) else value
+        points.append({"date": date, "predicted_aqi": clean, "yhat": clean})
+    missing = sum(p["yhat"] is None for p in points)
+
     return {
         "city": display,
         "model": column,
         "forecast": points,
         "forecast_horizon_months": len(points),
+        "invalid_months": missing,
+        "note": "Model output below 0 is not a valid AQI; those months are returned as null.",
     }
 
 

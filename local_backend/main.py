@@ -22,7 +22,10 @@ from local_backend.database import init_db
 from local_backend.config import settings
 from local_backend.routes.readings import router as readings_router
 from local_backend.routes.ws import router as ws_router
-
+from local_backend.services import city_store
+from local_backend.routes.cities import router as cities_router
+from local_backend.routes.trivia import router as trivia_router
+from local_backend.routes.live_aqi import router as live_aqi_router
 # ---------------------------------------------------------------------------
 # Lifespan: startup + shutdown logic
 # ---------------------------------------------------------------------------
@@ -31,6 +34,7 @@ async def lifespan(app: FastAPI):
     # --- startup ---
     # 1. Create the SQLite database file and table (safe if already exists).
     await init_db()
+    print(f"[startup] City forecast files indexed: {city_store.build_index()}")
     print(f"[startup] DB ready at {settings.DB_PATH}")
     print(f"[startup] MODEL_DIR = {settings.MODEL_DIR}")
     print(f"[startup] Frontend  = {settings.FRONTEND_DIR}")
@@ -68,7 +72,9 @@ async def health():
 # Sensor readings router
 app.include_router(readings_router)
 app.include_router(ws_router)
-
+app.include_router(cities_router)
+app.include_router(trivia_router)
+app.include_router(live_aqi_router)
 # ---------------------------------------------------------------------------
 # Static file serving — MUST be mounted LAST.
 # After all API routes are registered, any URL that doesn't match an API

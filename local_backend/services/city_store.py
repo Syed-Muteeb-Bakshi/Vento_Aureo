@@ -52,6 +52,8 @@ def find_city(name: str) -> Optional[Tuple[str, Path]]:
 def load_forecast(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path)
     for column in _PRED_COLUMNS:
-        # The raw models sometimes output negative values; AQI cannot be negative.
-        df[column] = df[column].clip(lower=0).round(2)
+        df[column] = df[column].round(2)
+        # A negative AQI is impossible. Show it as missing, never as a fake 0
+        # ("0" would read as perfectly clean air).
+        df.loc[df[column] < 0, column] = float("nan")
     return df
