@@ -508,7 +508,6 @@
                                 <option value="6">6 months</option>
                                 <option value="12" selected>12 months</option>
                                 <option value="24">24 months</option>
-                                <option value="60">60 months</option>
                             </select>
                             <button id="predict-generate"
                                 class="px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
@@ -521,25 +520,25 @@
                                 <canvas id="predict-chart"></canvas>
                             </div>
                         </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pre-computed model output covering Dec 2023 – Nov 2025. Months where the model produced an invalid (negative) AQI are left blank.</p>
                         <div id="predict-stats" class="mt-4 text-sm text-slate-600 dark:text-slate-400"></div>
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
                         <div
                             class="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-slate-200 dark:border-slate-800">
-                            <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">Device Forecasts &
-                                Short-Term AQI</h3>
+                            <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">City Forecast Comparison (monthly)</h3>
                             <div class="flex gap-3 flex-wrap mb-4">
                                 <select id="forecast-device"
                                     class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                                    <option value="PORTABLE-01">PORTABLE-01 — Portable Sensor</option>
-                                    <option value="Vento-Station-01">Vento-Station-01 — Static Station</option>
+                                    <option value="">Loading cities…</option>
                                 </select>
                                 <select id="forecast-horizon"
                                     class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                                    <option value="1">24 hours</option>
-                                    <option value="7" selected>7 days</option>
-                                    <option value="21">3 weeks</option>
+                                    <option value="1">1 month</option>
+                                    <option value="3">3 months</option>
+                                    <option value="6" selected>6 months</option>
+                                    <option value="12">12 months</option>
                                 </select>
                                 <button id="forecast-refresh"
                                     class="px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
@@ -550,22 +549,19 @@
                                 class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-center text-sm text-slate-600 dark:text-slate-300">
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">AQI
-                                        Tomorrow</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next Month</div>
                                     <div id="forecast-tomorrow"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next
-                                        7 Days Avg</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 3 Months Avg</div>
                                     <div id="forecast-week"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next
-                                        3 Weeks Avg</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 6 Months Avg</div>
                                     <div id="forecast-three-weeks"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
@@ -661,7 +657,7 @@
                 <div class="max-w-7xl mx-auto space-y-6">
                     <div
                         class="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-slate-200 dark:border-slate-800">
-                        <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">Historic AQI Data</h3>
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">City AQI Series (pre-computed model output)</h3>
                         <div class="flex gap-4 mb-4 flex-wrap items-center">
                             <select id="historic-city"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"></select>
@@ -672,9 +668,9 @@
                                     class="absolute z-50 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg shadow-lg hidden max-h-60 overflow-auto">
                                 </div>
                             </div>
-                            <input type="month" id="historic-from" max="2024-11"
+                            <input type="month" id="historic-from" min="2023-12" max="2025-11"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                            <input type="month" id="historic-to" max="2024-11"
+                            <input type="month" id="historic-to" min="2023-12" max="2025-11"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                             <button id="historic-apply"
                                 class="px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
@@ -687,6 +683,7 @@
                                 <canvas id="historic-chart"></canvas>
                             </div>
                         </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pre-computed model output covering Dec 2023 – Nov 2025. Months where the model produced an invalid (negative) AQI are left blank.</p>
                         <div id="historic-stats" class="mt-4 text-sm text-slate-600 dark:text-slate-400"></div>
                     </div>
                 </div>

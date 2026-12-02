@@ -10,7 +10,7 @@ const TRIVIA_REFRESH_INTERVAL = 20000;
 const FORECAST_MAX_POINTS = 60;
 const DEFAULT_CITY = "Delhi";
 const FORECAST_SERIES_META = {
-    shortTerm: { label: 'Short-Term ML', color: '#38bdf8' },
+    shortTerm: { label: 'LSTM', color: '#38bdf8' },
     prophet: { label: 'Prophet', color: '#a855f7' },
     hybrid: { label: 'Hybrid Ensemble', color: '#f97316' }
 };
@@ -373,10 +373,6 @@ function switchDevice(device) {
     // Show/hide device views
     document.getElementById('device-portable').classList.toggle('hidden', device !== 'portable');
     document.getElementById('device-static').classList.toggle('hidden', device !== 'static');
-
-    // Fetch data for selected device
-    const deviceId = device === 'portable' ? DEVICE_IDS.portable : DEVICE_IDS.static;
-    fetchDeviceData(deviceId, device);
 }
 
 // ==========================
@@ -479,7 +475,7 @@ async function loadCities() {
     }
 
     // Populate selects
-    const selects = ['predict-city', 'historic-city'];
+    const selects = ['predict-city', 'historic-city', 'forecast-device'];
     selects.forEach(id => {
         const select = document.getElementById(id);
         if (select) {
@@ -795,8 +791,10 @@ async function generatePrediction() {
 
         const forecast = data.forecast || [];
         renderPredictChart(forecast, city);
-        const avg = forecast.length ? (forecast.reduce((a, b) => a + (Number(b.predicted_aqi || b.yhat || 0)), 0) / forecast.length).toFixed(2) : 'N/A';
-        stats.textContent = `${city} · Horizon: ${data.forecast_horizon_months || horizon} months · Avg: ${avg}`;
+        const validValues = forecast.map(b => Number(b.predicted_aqi ?? b.yhat ?? NaN)).filter(Number.isFinite);
+        const avg = validValues.length ? (validValues.reduce((a, b) => a + b, 0) / validValues.length).toFixed(2) : '—';
+        const invalidNote = data.invalid_months > 0 ? ` (${data.invalid_months} months have no valid model output)` : '';
+        stats.textContent = `${city} · Horizon: ${data.forecast_horizon_months || horizon} months · Avg: ${avg}${invalidNote}`;
 
     } catch (e) {
         console.error('Prediction API failed:', e);
@@ -841,8 +839,10 @@ async function loadHistoric() {
 
         const forecast = data.forecast || [];
         renderHistoricChart(forecast, city);
-        const avg = forecast.length ? (forecast.reduce((a, b) => a + (Number(b.yhat || b.predicted_aqi || 0)), 0) / forecast.length).toFixed(2) : 'N/A';
-        stats.textContent = `${city} · points: ${forecast.length} · Avg: ${avg}`;
+        const validValues = forecast.map(b => Number(b.yhat ?? b.predicted_aqi ?? NaN)).filter(Number.isFinite);
+        const avg = validValues.length ? (validValues.reduce((a, b) => a + b, 0) / validValues.length).toFixed(2) : '—';
+        const invalidNote = data.invalid_months > 0 ? ` (${data.invalid_months} months have no valid model output)` : '';
+        stats.textContent = `${city} · points: ${forecast.length} · Avg: ${avg}${invalidNote}`;
 
     } catch (e) {
         console.error('Historic API failed:', e);
@@ -858,23 +858,24 @@ async function generateDeviceForecasts() {
     const statusEl = document.getElementById('forecast-status');
     if (!deviceSelect || !horizonSelect || !statusEl) return;
 
-    const deviceId = deviceSelect.value;
-    const horizonDays = parseInt(horizonSelect.value, 10) || 7;
+    const city = deviceSelect.value;
+    const horizon_months = parseInt(horizonSelect.value, 10) || 6;
+
+    if (!city) {
+        statusEl.textContent = 'Select a city, then press Generate Forecasts';
+        statusEl.className = 'mt-4 text-sm text-slate-600 dark:text-slate-400';
+        return;
+    }
 
     statusEl.textContent = 'Fetching forecasts...';
     statusEl.className = 'mt-4 text-sm text-slate-600 dark:text-slate-400';
 
-    const basePayload = {
-        device_id: deviceId,
-        horizon_days: horizonDays,
-        forecast_days: horizonDays,
-        request_source: 'frontend'
-    };
+    const basePayload = { city, horizon_months };
 
     const endpoints = [
-        { key: 'shortTerm', name: 'Short-term ML', url: `${API_BASE}/api/short_term_forecast`, payload: { ...basePayload } },
+        { key: 'shortTerm', name: 'LSTM', url: `${API_BASE}/api/short_term_forecast`, payload: { ...basePayload } },
         { key: 'prophet', name: 'Prophet', url: `${API_BASE}/api/prophet_forecast`, payload: { ...basePayload } },
-        { key: 'hybrid', name: 'Hybrid Ensemble', url: `${API_BASE}/api/hybrid_forecast`, payload: { ...basePayload, horizon_months: Math.max(1, Math.ceil(horizonDays / 30)) } }
+        { key: 'hybrid', name: 'Hybrid Ensemble', url: `${API_BASE}/api/hybrid_forecast`, payload: { ...basePayload } }
     ];
 
     const results = await Promise.allSettled(endpoints.map(ep => postJSON(ep.url, ep.payload, 15000)));
@@ -921,9 +922,8 @@ function normalizeForecastSeries(payload) {
             if (!isoLabel) return null;
             const displayLabel = formatForecastDisplayLabel(isoLabel);
             const rawValue = point.predicted_aqi ?? point.aqi ?? point.value ?? point.yhat ?? point.aqi_pred ?? point.forecast ?? null;
-            const value = Number(rawValue);
-            if (!Number.isFinite(value)) return null;
-            return { isoLabel, displayLabel, value: Number(value.toFixed(2)) };
+            const value = rawValue == null ? NaN : Number(rawValue);
+            return { isoLabel, displayLabel, value: Number.isFinite(value) ? Number(value.toFixed(2)) : null };
         })
         .filter(Boolean)
         .slice(-FORECAST_MAX_POINTS);
@@ -952,7 +952,7 @@ function resolveForecastIsoLabel(point) {
 function formatForecastDisplayLabel(label) {
     const asDate = new Date(label);
     if (!Number.isNaN(asDate.getTime())) {
-        return asDate.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return asDate.toLocaleString(undefined, { month: 'short', year: 'numeric' });
     }
     return label;
 }
@@ -1048,7 +1048,7 @@ function buildForecastChartData() {
             borderWidth: 2,
             tension: 0.3,
             fill: false,
-            spanGaps: true
+            spanGaps: false
         };
     }).filter(dataset => dataset.data.some(value => value !== null));
 
@@ -1069,11 +1069,14 @@ function updateForecastSummaries(series) {
     }
 
     const values = series.map(point => point.value);
-    const avg = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : '—');
+    const avg = (arr) => {
+        const valid = arr.filter(Number.isFinite);
+        return valid.length ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : '—';
+    };
 
-    tomorrowEl.textContent = values[0] != null ? Math.round(values[0]) : '—';
-    weekEl.textContent = avg(values.slice(0, 7));
-    threeWeekEl.textContent = avg(values.slice(0, 21));
+    tomorrowEl.textContent = Number.isFinite(values[0]) ? Math.round(values[0]) : '—';
+    weekEl.textContent = avg(values.slice(0, 3));
+    threeWeekEl.textContent = avg(values.slice(0, 6));
 }
 
 function collectManualPredictionPayload() {
@@ -1385,7 +1388,7 @@ function renderPredictChart(forecast, city) {
     if (!ctx) return;
 
     const labels = (forecast || []).map(d => d.date || d.ds);
-    const values = (forecast || []).map(d => Number(d.predicted_aqi || d.yhat || NaN));
+    const values = (forecast || []).map(d => Number(d.predicted_aqi ?? d.yhat ?? NaN));
 
     if (charts.predict) charts.predict.destroy();
 
@@ -1435,7 +1438,7 @@ function renderHistoricChart(forecast, city) {
     if (!ctx) return;
 
     const labels = (forecast || []).map(d => d.ds || d.date);
-    const dataPoints = (forecast || []).map(d => Number(d.yhat || d.predicted_aqi || NaN));
+    const dataPoints = (forecast || []).map(d => Number(d.yhat ?? d.predicted_aqi ?? NaN));
 
     if (charts.historic) charts.historic.destroy();
 
