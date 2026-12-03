@@ -5,10 +5,11 @@
 // Configuration
 const API_BASE = "";
 const REFRESH_INTERVAL = 5000;
+const OFFLINE_AFTER_MS = 30000;
 const CHART_BUFFER_SIZE = 30;
 const TRIVIA_REFRESH_INTERVAL = 20000;
 const FORECAST_MAX_POINTS = 60;
-const DEFAULT_CITY = "Delhi";
+const DEFAULT_CITY = "Bengaluru";
 const FORECAST_SERIES_META = {
     shortTerm: { label: 'LSTM', color: '#38bdf8' },
     prophet: { label: 'Prophet', color: '#a855f7' },
@@ -24,12 +25,13 @@ let currentDevice = 'portable';
 let cities = [];
 let refreshIntervalId = null;
 let triviaIntervalId = null;
+let deviceStatusIntervalId = null;
 let lastTriviaFact = '';
 
 // Device metadata for status tracking
 let deviceMetadata = {
-    portable: { lastUpdate: null, status: 'unknown' },
-    static: { lastUpdate: null, status: 'unknown' }
+    portable: { lastUpdate: null, lastSeenMs: null, deviceId: null, status: 'unknown' },
+    static: { lastUpdate: null, lastSeenMs: null, deviceId: null, status: 'unknown' }
 };
 
 // Chart instances
@@ -67,6 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     initTitleScreen();
     setupEventListeners();
+    initHistoricDateInputs();
     // Load cities immediately and retry if needed
     loadCities().then(() => {
         console.log('Cities loaded:', cities.length);
@@ -126,6 +129,7 @@ function initializeApp() {
     startAutoRefresh();
     generateDeviceForecasts();
     loadHistoryAndConnect();
+    startDeviceStatusTimer();
 }
 
 // ==========================
@@ -359,15 +363,16 @@ function setupEventListeners() {
 function switchDevice(device) {
     currentDevice = device;
 
-    // Update tabs
+    // Update tabs. Every class that marks a tab as selected (including the
+    // dark: variants) is removed from the inactive tab, so only one tab ever
+    // looks selected.
+    const ACTIVE_TAB = ['active', 'border-b-2', 'border-blue-600', 'dark:border-blue-500',
+                        'text-blue-600', 'dark:text-blue-400', 'font-medium'];
+    const INACTIVE_TAB = ['text-slate-600', 'dark:text-slate-400'];
     document.querySelectorAll('.device-tab').forEach(tab => {
-        if (tab.dataset.device === device) {
-            tab.classList.add('active', 'border-blue-600', 'text-blue-600');
-            tab.classList.remove('text-slate-600');
-        } else {
-            tab.classList.remove('active', 'border-blue-600', 'text-blue-600');
-            tab.classList.add('text-slate-600');
-        }
+        const isActive = tab.dataset.device === device;
+        tab.classList.remove(...(isActive ? INACTIVE_TAB : ACTIVE_TAB));
+        tab.classList.add(...(isActive ? ACTIVE_TAB : INACTIVE_TAB));
     });
 
     // Show/hide device views
@@ -804,6 +809,25 @@ async function generatePrediction() {
     }
 }
 
+function initHistoricDateInputs() {
+    const fromInput = document.getElementById('historic-from');
+    const toInput = document.getElementById('historic-to');
+    if (!fromInput || !toInput) return;
+
+    const now = new Date();
+    const maxMonth = now.toISOString().slice(0, 7);
+    const formatUtcMonth = (year, monthIndex) =>
+        new Date(Date.UTC(year, monthIndex, 1)).toISOString().slice(0, 7);
+
+    const defaultFrom = formatUtcMonth(now.getUTCFullYear(), now.getUTCMonth() - 12);
+    const defaultTo = formatUtcMonth(now.getUTCFullYear(), now.getUTCMonth() - 1);
+
+    fromInput.max = maxMonth;
+    toInput.max = maxMonth;
+    if (!fromInput.value) fromInput.value = defaultFrom;
+    if (!toInput.value) toInput.value = defaultTo;
+}
+
 async function loadHistoric() {
     const city = document.getElementById('historic-city').value;
     const from = document.getElementById('historic-from').value;
@@ -829,7 +853,7 @@ async function loadHistoric() {
         if (to) queryParts.push(`end_date=${encodeURIComponent(to + '-01')}`);
         const query = queryParts.length ? `?${queryParts.join('&')}` : '';
 
-        const res = await fetch(`${API_BASE}/api/get_forecast/${encodeURIComponent(city)}${query}`, { signal: controller.signal });
+        const res = await fetch(`${API_BASE}/api/historic_aqi/${encodeURIComponent(city)}${query}`, { signal: controller.signal });
         clearTimeout(timeoutId);
 
         if (!res.ok) throw new Error('API failed');
@@ -841,7 +865,7 @@ async function loadHistoric() {
         renderHistoricChart(forecast, city);
         const validValues = forecast.map(b => Number(b.yhat ?? b.predicted_aqi ?? NaN)).filter(Number.isFinite);
         const avg = validValues.length ? (validValues.reduce((a, b) => a + b, 0) / validValues.length).toFixed(2) : '—';
-        const invalidNote = data.invalid_months > 0 ? ` (${data.invalid_months} months have no valid model output)` : '';
+        const invalidNote = data.invalid_months > 0 ? ` (${data.invalid_months} months have no data)` : '';
         stats.textContent = `${city} · points: ${forecast.length} · Avg: ${avg}${invalidNote}`;
 
     } catch (e) {
@@ -1671,16 +1695,31 @@ async function loadHistoryAndConnect() {
                     { device_id: deviceId, latest, chart: normalized, status: 'ok' },
                     deviceType
                 );
-                const deviceStatus = calculateDeviceStatus(latest);
+                const parsedMs = latest.timestamp ? Date.parse(latest.timestamp) : NaN;
+                const lastSeenMs = Number.isFinite(parsedMs) ? parsedMs : null;
+                const latestDeviceId = latest.device_id || deviceId;
                 deviceMetadata[deviceType] = {
-                    lastUpdate: latest.timestamp || new Date().toISOString(),
-                    status: deviceStatus
+                    lastUpdate: latest.timestamp || null,
+                    lastSeenMs,
+                    deviceId: latestDeviceId,
+                    status: 'unknown'
                 };
-                updateDeviceStatusUI(deviceType, deviceStatus, latest.timestamp);
+                const deviceStatus = calculateDeviceStatus(deviceMetadata[deviceType]);
+                deviceMetadata[deviceType].status = deviceStatus;
+                updateDeviceStatusUI(deviceType, deviceStatus, deviceMetadata[deviceType].lastUpdate, latestDeviceId);
+            } else {
+                deviceMetadata[deviceType] = {
+                    lastUpdate: null,
+                    lastSeenMs: null,
+                    deviceId: null,
+                    status: 'offline'
+                };
+                updateDeviceStatusUI(deviceType, 'offline', null, null);
             }
         } catch (err) {
             console.warn(`History load failed for ${deviceId}:`, err.message);
-            updateDeviceStatusUI(deviceType, 'offline', null);
+            deviceMetadata[deviceType].status = 'offline';
+            updateDeviceStatusUI(deviceType, 'offline', deviceMetadata[deviceType].lastUpdate, deviceMetadata[deviceType].deviceId);
         }
     }
     updateConnectionStatus(true);
@@ -1726,10 +1765,31 @@ function handleIncomingReading(row) {
     );
 
     // Update device status badge.
-    const deviceStatus = calculateDeviceStatus(normalized);
+    const lastUpdate = normalized.timestamp || deviceMetadata[deviceType].lastUpdate || null;
+    const latestDeviceId = row.device_id || null;
     deviceMetadata[deviceType] = {
-        lastUpdate: normalized.timestamp || new Date().toISOString(),
-        status: deviceStatus
+        lastUpdate,
+        lastSeenMs: Date.now(),
+        deviceId: latestDeviceId,
+        status: 'online'
     };
-    updateDeviceStatusUI(deviceType, deviceStatus, normalized.timestamp);
+    const deviceStatus = calculateDeviceStatus(deviceMetadata[deviceType]);
+    deviceMetadata[deviceType].status = deviceStatus;
+    updateDeviceStatusUI(deviceType, deviceStatus, lastUpdate, latestDeviceId);
+}
+
+function refreshDeviceStatuses() {
+    const now = Date.now();
+    for (const deviceType of ['portable', 'static']) {
+        const meta = deviceMetadata[deviceType];
+        const isOnline = meta.lastSeenMs != null && (now - meta.lastSeenMs) <= OFFLINE_AFTER_MS;
+        const status = isOnline ? 'online' : 'offline';
+        meta.status = status;
+        updateDeviceStatusUI(deviceType, status, meta.lastUpdate, meta.deviceId);
+    }
+}
+
+function startDeviceStatusTimer() {
+    if (deviceStatusIntervalId) return;
+    deviceStatusIntervalId = setInterval(refreshDeviceStatuses, 5000);
 }

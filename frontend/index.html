@@ -549,19 +549,19 @@
                                 class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-center text-sm text-slate-600 dark:text-slate-300">
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next Month</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next Month (LSTM)</div>
                                     <div id="forecast-tomorrow"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 3 Months Avg</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 3 Months Avg (LSTM)</div>
                                     <div id="forecast-week"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
                                 <div
                                     class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800">
-                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 6 Months Avg</div>
+                                    <div class="uppercase text-xs tracking-wide text-slate-500 dark:text-slate-400">Next 6 Months Avg (LSTM)</div>
                                     <div id="forecast-three-weeks"
                                         class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">—</div>
                                 </div>
@@ -657,7 +657,7 @@
                 <div class="max-w-7xl mx-auto space-y-6">
                     <div
                         class="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-slate-200 dark:border-slate-800">
-                        <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">City AQI Series (pre-computed model output)</h3>
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">Historic AQI (Open-Meteo modelled data)</h3>
                         <div class="flex gap-4 mb-4 flex-wrap items-center">
                             <select id="historic-city"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"></select>
@@ -668,9 +668,9 @@
                                     class="absolute z-50 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg shadow-lg hidden max-h-60 overflow-auto">
                                 </div>
                             </div>
-                            <input type="month" id="historic-from" min="2023-12" max="2025-11"
+                            <input type="month" id="historic-from" min="2022-08"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                            <input type="month" id="historic-to" min="2023-12" max="2025-11"
+                            <input type="month" id="historic-to" min="2022-08"
                                 class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                             <button id="historic-apply"
                                 class="px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
@@ -683,7 +683,7 @@
                                 <canvas id="historic-chart"></canvas>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pre-computed model output covering Dec 2023 – Nov 2025. Months where the model produced an invalid (negative) AQI are left blank.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Monthly average of daily AQI, computed from Open-Meteo's modelled PM2.5 and PM10 (CAMS global model, about 45 km grid). These are modelled values, not ground-station readings. Months without data are left blank.</p>
                         <div id="historic-stats" class="mt-4 text-sm text-slate-600 dark:text-slate-400"></div>
                     </div>
                 </div>
@@ -695,8 +695,8 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
     <!-- Scripts -->
-    <script src="app-helpers.js?v=4"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app-helpers.js?v=5"></script>
+    <script src="app.js?v=5"></script>
 </body>
 
 </html>

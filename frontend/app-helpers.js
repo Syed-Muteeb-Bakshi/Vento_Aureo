@@ -50,23 +50,25 @@ function updateDeviceChartsFromHistory(historyPoints, deviceType) {
 
 // Calculate device status based on timestamp freshness
 function calculateDeviceStatus(latest) {
-    if (!latest || !latest.timestamp) return 'unknown';
+    const thresholdMs = typeof OFFLINE_AFTER_MS === 'number' ? OFFLINE_AFTER_MS : 30000;
+    let seenMs = null;
 
-    try {
-        const lastUpdate = new Date(latest.timestamp);
-        const now = new Date();
-        const diffSeconds = (now - lastUpdate) / 1000;
-
-        // Device is online if last update was within 90 seconds
-        return diffSeconds < 90 ? 'online' : 'offline';
-    } catch (e) {
-        console.error('Error calculating device status:', e);
-        return 'unknown';
+    if (typeof latest === 'number') {
+        seenMs = latest;
+    } else if (latest && typeof latest.lastSeenMs === 'number') {
+        seenMs = latest.lastSeenMs;
+    } else if (latest && latest.timestamp) {
+        seenMs = Date.parse(latest.timestamp);
     }
+
+    if (seenMs == null || !Number.isFinite(seenMs)) return 'offline';
+
+    // Device is online if last seen within OFFLINE_AFTER_MS
+    return (Date.now() - seenMs) <= thresholdMs ? 'online' : 'offline';
 }
 
 // Update device status UI
-function updateDeviceStatusUI(deviceType, status, timestamp) {
+function updateDeviceStatusUI(deviceType, status, timestamp, deviceId = null) {
     // Find or create status indicator in the device view
     const deviceView = document.getElementById(`device-${deviceType}`);
     if (!deviceView) return;
@@ -92,18 +94,26 @@ function updateDeviceStatusUI(deviceType, status, timestamp) {
         unknown: 'Unknown'
     };
 
+    const resolvedDeviceId = deviceId ?? (typeof deviceMetadata !== 'undefined' ? deviceMetadata[deviceType]?.deviceId : null);
+    const isSimulated = typeof resolvedDeviceId === 'string' && resolvedDeviceId.startsWith('SIM-');
+    const statusLabel = status === 'online' && isSimulated
+        ? 'Online (simulated)'
+        : (statusTexts[status] || statusTexts.unknown);
+
     // Format timestamp
     let timeText = 'Never';
     if (timestamp) {
         try {
             const date = new Date(timestamp);
-            timeText = date.toLocaleString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
+            timeText = Number.isNaN(date.getTime())
+                ? 'Invalid timestamp'
+                : date.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
         } catch (e) {
             timeText = 'Invalid timestamp';
         }
@@ -111,8 +121,8 @@ function updateDeviceStatusUI(deviceType, status, timestamp) {
 
     statusContainer.innerHTML = `
         <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full ${statusColors[status]} ${status === 'online' ? 'animate-pulse' : ''}"></span>
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">${statusTexts[status]}</span>
+            <span class="w-3 h-3 rounded-full ${statusColors[status] || statusColors.unknown} ${status === 'online' ? 'animate-pulse' : ''}"></span>
+            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">${statusLabel}</span>
         </div>
         <div class="text-sm text-slate-600 dark:text-slate-400">
             Last updated: <span class="font-mono">${timeText}</span>
