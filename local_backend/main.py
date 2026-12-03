@@ -26,6 +26,7 @@ from local_backend.services import city_store
 from local_backend.routes.cities import router as cities_router
 from local_backend.routes.trivia import router as trivia_router
 from local_backend.routes.live_aqi import router as live_aqi_router
+from local_backend.routes.historic import router as historic_router
 # ---------------------------------------------------------------------------
 # Lifespan: startup + shutdown logic
 # ---------------------------------------------------------------------------
@@ -75,6 +76,7 @@ app.include_router(ws_router)
 app.include_router(cities_router)
 app.include_router(trivia_router)
 app.include_router(live_aqi_router)
+app.include_router(historic_router)
 # ---------------------------------------------------------------------------
 # Static file serving — MUST be mounted LAST.
 # After all API routes are registered, any URL that doesn't match an API
