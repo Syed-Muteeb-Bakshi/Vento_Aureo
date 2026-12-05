@@ -349,15 +349,8 @@ function setupEventListeners() {
         }
     });
 
-    // Quick AQI Prediction
-    document.getElementById('predict-current-device')?.addEventListener('click', () => {
-        showToast('ML prediction coming soon — this feature is in development.', 'info');
-    });
-
-    // Forecast + manual prediction controls
+    // Forecast control
     document.getElementById('forecast-refresh')?.addEventListener('click', generateDeviceForecasts);
-    document.getElementById('manual-predict-aqi')?.addEventListener('click', () => predictFromManualInputs('aqi'));
-    document.getElementById('manual-predict-category')?.addEventListener('click', () => predictFromManualInputs('category'));
 }
 
 function switchDevice(device) {
@@ -1101,34 +1094,6 @@ function updateForecastSummaries(series) {
     tomorrowEl.textContent = Number.isFinite(values[0]) ? Math.round(values[0]) : '—';
     weekEl.textContent = avg(values.slice(0, 3));
     threeWeekEl.textContent = avg(values.slice(0, 6));
-}
-
-function collectManualPredictionPayload() {
-    const getVal = (id) => {
-        const value = parseFloat(document.getElementById(id)?.value);
-        return Number.isFinite(value) ? value : undefined;
-    };
-
-    const payload = {
-        pm25: getVal('predict-input-pm25'),
-        pm10: getVal('predict-input-pm10'),
-        co2: getVal('predict-input-co2'),
-        voc: getVal('predict-input-voc'),
-        temperature: getVal('predict-input-temp'),
-        humidity: getVal('predict-input-humidity')
-    };
-
-    // Remove undefined keys
-    Object.keys(payload).forEach(key => {
-        if (payload[key] === undefined) {
-            delete payload[key];
-        }
-    });
-    return payload;
-}
-
-async function predictFromManualInputs(type) {
-    showToast('ML prediction coming soon — this feature is in development.', 'info');
 }
 
 // ==========================
