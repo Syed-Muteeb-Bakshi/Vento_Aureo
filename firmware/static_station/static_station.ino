@@ -1,9 +1,10 @@
 /* static_station.ino - Vento Aureo static station (STATION-01). No GPS on this kit.
    Switch sensors on ONE AT A TIME while bringing up the hardware. */
 #define ENABLE_PMS     1   // PMS7003, UART2: sensor TX -> GPIO16, sensor RX -> GPIO17
-#define ENABLE_BME680  0   // I2C SDA 21, SCL 22: temperature, humidity, pressure
-#define ENABLE_MHZ19   0   // MH-Z19E, UART1: sensor TX -> GPIO4, sensor RX -> GPIO5
-#define ENABLE_MQ135   0   // analog out -> GPIO34, through the 10k/15k divider
+#define ENABLE_BME680  1   // I2C SDA 21, SCL 22: temperature, humidity, pressure
+#define ENABLE_MHZ19   1   // MH-Z19E, UART1: sensor TX -> GPIO4, sensor RX -> GPIO5
+#define ENABLE_MQ135   1   // analog out -> GPIO34, through the 10k/15k divider
+#define ENABLE_CH2O    1   // DFRobot SEN0563 HCHO, analog out -> GPIO35 (ADC1, powered from 3.3V)
 #define ENABLE_OLED    0   // SSD1306 on the same I2C bus, address 0x3C
 
 #include "vento_common.h"
@@ -81,7 +82,7 @@ void setup() {
   PMS.begin(9600, SERIAL_8N1, 16, 17);
 #endif
 #if ENABLE_MHZ19
-  MHZ.begin(9600, SERIAL_8N1, 4, 5);
+  MHZ.begin(9600, SERIAL_8N1, 26, 27);
 #endif
 #if ENABLE_BME680
   haveBME = bme.begin(0x77) || bme.begin(0x76);
@@ -152,6 +153,14 @@ void loop() {
   int mq = sum / 16;
   Serial.printf("MQ135     raw=%d (0-4095)\n", mq);
   addNum(payload, "mq135_raw", mq);
+#endif
+
+#if ENABLE_CH2O
+  long ch2oSum = 0;
+  for (int i = 0; i < 16; i++) { ch2oSum += analogRead(35); delay(5); }
+  int ch2o = ch2oSum / 16;
+  Serial.printf("CH2O      raw=%d (0-4095)\n", ch2o);
+  addNum(payload, "ch2o_raw", ch2o);
 #endif
 
 #if ENABLE_OLED
