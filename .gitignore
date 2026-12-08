@@ -60,3 +60,6 @@ frontend/INTEGRATION_COMPLETE.md
 frontend/INTEGRATION_STATUS.md
 frontend/README.md
 vercel.json
+secrets.h
+secrets.h
+firmware/static_station/secrets.h

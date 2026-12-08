@@ -10,8 +10,7 @@ Why Pydantic v2?
 
 from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, ConfigDict, Field
 
 class SensorReading(BaseModel):
     """
@@ -23,6 +22,7 @@ class SensorReading(BaseModel):
     carry different subsets of sensors. Missing values default to None
     and are persisted as SQLite NULL.
     """
+    model_config = ConfigDict(extra="forbid")
     # Required identifier
     device_id: str = Field(..., min_length=1, description="Unique hardware ID (e.g. PORTABLE-01, Vento-Station-01)")
 
