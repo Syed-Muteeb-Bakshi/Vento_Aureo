@@ -63,3 +63,5 @@ vercel.json
 secrets.h
 secrets.h
 firmware/static_station/secrets.h
+
+docs/
