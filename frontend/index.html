@@ -277,27 +277,6 @@
                                 </div>
                                 <div
                                     class="stat-card bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-1">PM2.5</div>
-                                    <div id="portable-pm25"
-                                        class="text-2xl font-bold text-slate-900 dark:text-slate-100">—</div>
-                                    <div class="text-xs text-slate-500 dark:text-slate-500">µg/m³</div>
-                                </div>
-                                <div
-                                    class="stat-card bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-1">PM10</div>
-                                    <div id="portable-pm10"
-                                        class="text-2xl font-bold text-slate-900 dark:text-slate-100">—</div>
-                                    <div class="text-xs text-slate-500 dark:text-slate-500">µg/m³</div>
-                                </div>
-                                <div
-                                    class="stat-card bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-1">VOC</div>
-                                    <div id="portable-voc"
-                                        class="text-2xl font-bold text-slate-900 dark:text-slate-100">—</div>
-                                    <div class="text-xs text-slate-500 dark:text-slate-500">ppm</div>
-                                </div>
-                                <div
-                                    class="stat-card bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
                                     <div class="text-sm text-slate-600 dark:text-slate-400 mb-1">Pressure</div>
                                     <div id="portable-pressure"
                                         class="text-2xl font-bold text-slate-900 dark:text-slate-100">—</div>
@@ -313,21 +292,13 @@
                             </div>
 
                             <!-- Charts - Fixed Height Containers -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <div class="grid grid-cols-1 gap-4 mb-6">
                                 <div
                                     class="bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
                                     <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Temperature
                                         Trend</h4>
                                     <div class="relative" style="height: 300px; width: 100%;">
                                         <canvas id="portable-temp-chart"></canvas>
-                                    </div>
-                                </div>
-                                <div
-                                    class="bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                                    <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">PM Levels
-                                    </h4>
-                                    <div class="relative" style="height: 300px; width: 100%;">
-                                        <canvas id="portable-pm-chart"></canvas>
                                     </div>
                                 </div>
                             </div>
@@ -571,8 +542,8 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
     <!-- Scripts -->
-    <script src="app-helpers.js?v=6"></script>
-    <script src="app.js?v=6"></script>
+    <script src="app-helpers.js?v=7"></script>
+    <script src="app.js?v=7"></script>
 </body>
 
 </html>

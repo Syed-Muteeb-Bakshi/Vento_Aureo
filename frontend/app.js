@@ -5,7 +5,7 @@
 // Configuration
 const API_BASE = "";
 const REFRESH_INTERVAL = 5000;
-const OFFLINE_AFTER_MS = 30000;
+const OFFLINE_AFTER_MS = 90000;
 const CHART_BUFFER_SIZE = 30;
 const TRIVIA_REFRESH_INTERVAL = 20000;
 const FORECAST_MAX_POINTS = 60;
@@ -58,8 +58,8 @@ let forecastState = {
     hybrid: []
 };
 const DEVICE_IDS = {
-    portable: 'SIM-PORTABLE-01',
-    static: 'SIM-STATION-01'
+    portable: 'PORTABLE-01',
+    static: 'STATION-01'
 };
 
 // ==========================
